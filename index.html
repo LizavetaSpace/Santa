@@ -1,0 +1,206 @@
+<script>
+  const MY_KEY = 'sb_publishable_-Y7lJYh5An7bYtGuCrd9aA_aS5sraDL';
+</script>
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Новогодний круговорот ✨</title>
+  <script src="https://jsdelivr.net"></script>
+  <script src="https://jsdelivr.net"></script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, sans-serif;
+      background: radial-gradient(circle at top, #1b2845, #090d16 80%);
+      color: #fff; min-height: 100vh; padding: 20px 16px;
+      display: flex; flex-direction: column; align-items: center; text-align: center;
+    }
+    .lights {
+      position: fixed; top: 0; left: 0; width: 100%; height: 20px;
+      display: flex; justify-content: space-around; pointer-events: none; z-index: 10;
+    }
+    .bulb {
+      width: 10px; height: 14px; border-radius: 50%; background: #ffd166;
+      box-shadow: 0 0 12px #ffd166; animation: blink 1.5s infinite alternate;
+    }
+    .bulb:nth-child(odd) { background: #ff9f1c; animation-delay: 0.7s; }
+    @keyframes blink { 0% { opacity: 0.3; } 100% { opacity: 1; } }
+    #snow { position: fixed; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; }
+    .music-btn {
+      position: fixed; top: 22px; right: 14px; z-index: 20;
+      background: rgba(255,255,255,0.15); border: 1px solid #ffd166;
+      color: #ffd166; padding: 8px 14px; border-radius: 20px; font-size: 13px;
+    }
+    .box {
+      position: relative; z-index: 5; width: 100%; max-width: 420px; margin-top: 34px;
+      background: rgba(20, 28, 46, 0.85); border: 1px solid rgba(255,255,255,0.15);
+      border-radius: 22px; padding: 20px;
+    }
+    h1 { color: #ffd166; font-size: 24px; margin: 8px 0; }
+    p { color: #cbd5e1; font-size: 14px; margin-bottom: 16px; }
+    textarea {
+      width: 100%; height: 110px; background: rgba(0,0,0,0.4); color: #fff;
+      border: 1px solid rgba(255,209,102,0.4); border-radius: 14px;
+      padding: 12px; font-size: 15px; margin-bottom: 12px;
+    }
+    .file-btn {
+      display: block; padding: 12px; border: 1px dashed #ffd166; border-radius: 14px;
+      color: #ffd166; font-size: 14px; margin-bottom: 12px; cursor: pointer;
+    }
+    #photo-input { display: none; }
+    #preview, #res-photo {
+      max-width: 100%; max-height: 220px; border-radius: 12px;
+      margin: 0 auto 12px; display: none; object-fit: cover;
+    }
+    .send-btn {
+      width: 100%; padding: 15px; border: none; border-radius: 14px;
+      background: #e63946; color: #fff; font-size: 16px; font-weight: bold;
+    }
+    #result { display: none; }
+    .res-text {
+      background: rgba(255,255,255,0.08); padding: 14px; border-radius: 14px;
+      margin: 12px 0; font-size: 16px; line-height: 1.5; white-space: pre-wrap;
+    }
+  </style>
+</head>
+<body>
+  <div class="lights" id="lights"></div>
+  <canvas id="snow"></canvas>
+  <button class="music-btn" onclick="toggleMusic()">🔔 <span id="m-txt">Колокольчики</span></button>
+
+  <div class="box">
+    <svg viewBox="0 0 120 120" width="80" height="80">
+      <path d="M30 52 C35 20, 75 15, 92 42 L85 52 Z" fill="#e63946"/>
+      <circle cx="94" cy="43" r="8" fill="#fff"/>
+      <rect x="26" y="46" width="64" height="12" rx="6" fill="#fff"/>
+      <circle cx="58" cy="68" r="22" fill="#ffcdb2"/>
+      <circle cx="50" cy="64" r="2.5" fill="#1d3557"/>
+      <circle cx="66" cy="64" r="2.5" fill="#1d3557"/>
+      <path d="M34 68 C32 95, 50 108, 58 108 C66 108, 84 95, 82 68 C74 75, 42 75, 34 68 Z" fill="#fff"/>
+      <circle cx="58" cy="69" r="4.5" fill="#e63946"/>
+    </svg>
+    <h1>Новогодний круговорот</h1>
+    <p>Напиши пожелание и прикрепи фото — и Санта сразу подарит тебе открытку от незнакомца ✨</p>
+
+    <div id="form">
+      <textarea id="wish" placeholder="Напишите доброе пожелание..."></textarea>
+      <label class="file-btn" for="photo-input">📸 <span id="f-lbl">Добавить фото (по желанию)</span></label>
+      <input type="file" id="photo-input" accept="image/*" onchange="showPreview(event)">
+      <img id="preview">
+      <button class="send-btn" id="btn" onclick="sendWish()">Отправить в круговорот 🎁</button>
+    </div>
+
+    <div id="result">
+      <div style="color:#ffd166; font-size:13px;">✨ Вам прилетела открытка от незнакомца:</div>
+      <div class="res-text" id="res-text"></div>
+      <img id="res-photo">
+      <button class="file-btn" onclick="location.reload()">Отправить ещё одно</button>
+    </div>
+  </div>
+
+  <script>
+    const db = window.supabase.createClient('https://supabase.co', MY_KEY);
+
+    const lights = document.getElementById('lights');
+    for (let i = 0; i < 14; i++) {
+      const b = document.createElement('div');
+      b.className = 'bulb';
+      lights.appendChild(b);
+    }
+
+    const c = document.getElementById('snow');
+    const ctx = c.getContext('2d');
+    let w = c.width = window.innerWidth, h = c.height = window.innerHeight;
+    const flakes = Array.from({length: 50}, () => ({x: Math.random()*w, y: Math.random()*h, r: Math.random()*3+1, s: Math.random()+0.5}));
+    function snow() {
+      ctx.clearRect(0, 0, w, h);
+      ctx.fillStyle = 'rgba(255,255,255,0.8)';
+      ctx.beginPath();
+      for (let f of flakes) { ctx.moveTo(f.x, f.y); ctx.arc(f.x, f.y, f.r, 0, Math.PI*2); }
+      ctx.fill();
+      for (let f of flakes) { f.y += f.s; if (f.y > h) { f.y = -5; f.x = Math.random()*w; } }
+      requestAnimationFrame(snow);
+    }
+    snow();
+
+    let actx = null, timer = null, playing = false;
+    const freqs = new Array(659.25, 659.25, 659.25, 659.25, 659.25, 659.25, 659.25, 783.99, 523.25, 587.33, 659.25);
+    let idx = 0;
+    function chime(f) {
+      if (!actx) return;
+      const t = actx.currentTime, o = actx.createOscillator(), g = actx.createGain();
+      o.type = 'sine'; o.frequency.setValueAtTime(f, t);
+      g.gain.setValueAtTime(0.08, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 1.2);
+      o.connect(g); g.connect(actx.destination); o.start(t); o.stop(t + 1.2);
+    }
+    function toggleMusic() {
+      const lbl = document.getElementById('m-txt');
+      if (!playing) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!actx) actx = new AC();
+        if (actx.state === 'suspended') actx.resume();
+        playing = true; lbl.textContent = 'Пауза';
+        chime(freqs.at(0)); idx = 1;
+        timer = setInterval(() => { chime(freqs.at(idx % freqs.length)); idx++; }, 500);
+      } else {
+        playing = false; lbl.textContent = 'Колокольчики'; clearInterval(timer);
+      }
+    }
+
+    function showPreview(e) {
+      if (e.target.files.length > 0) {
+        const f = e.target.files.item(0);
+        document.getElementById('f-lbl').textContent = 'Фото выбрано ✓';
+        const img = document.getElementById('preview');
+        img.src = URL.createObjectURL(f); img.style.display = 'block';
+      }
+    }
+
+    async function sendWish() {
+      const text = document.getElementById('wish').value.trim();
+      const input = document.getElementById('photo-input');
+      const btn = document.getElementById('btn');
+      if (!text) return alert('Напишите пожелание ✨');
+      if (!playing) try { toggleMusic(); } catch(e) {}
+      btn.disabled = true; btn.textContent = 'Отправляем... 🎅';
+
+      try {
+        let imgUrl = null;
+        if (input.files.length > 0) {
+          const f = input.files.item(0);
+          const name = Date.now() + '.' + f.name.split('.').pop();
+          const up = await db.storage.from('cards').upload(name, f);
+          if (up.error) throw up.error;
+          imgUrl = db.storage.from('cards').getPublicUrl(name).data.publicUrl;
+        }
+        const old = await db.from('wishes').select('*');
+        if (old.error) throw old.error;
+
+        const row = { message: text, image_url: imgUrl };
+        const ins = await db.from('wishes').insert(new Array(row));
+        if (ins.error) throw ins.error;
+
+        let gift = { message: 'Ты первый волшебник в круговороте! Счастья в новом году ✨🎄', image_url: null };
+        if (old.data && old.data.length > 0) {
+          gift = old.data.at(Math.floor(Math.random() * old.data.length));
+        }
+
+        document.getElementById('form').style.display = 'none';
+        document.getElementById('res-text').textContent = gift.message;
+        if (gift.image_url) {
+          const rp = document.getElementById('res-photo');
+          rp.src = gift.image_url; rp.style.display = 'block';
+        }
+        document.getElementById('result').style.display = 'block';
+        confetti({ particleCount: 80, spread: 70, origin: { y: 0.6 } });
+      } catch (err) {
+        alert('Ошибка: ' + (err.message || JSON.stringify(err)));
+      } finally {
+        btn.disabled = false; btn.textContent = 'Отправить в круговорот 🎁';
+      }
+    }
+  </script>
+</body>
+</html>
